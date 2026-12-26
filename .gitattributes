@@ -3,3 +3,5 @@ guides/** linguist-detectable=false
 scripts/** linguist-detectable=false
 site/** linguist-detectable=false
 tests/** linguist-detectable=false
+/eslint.config.js linguist-detectable=false
+/project.config.js linguist-detectable=false

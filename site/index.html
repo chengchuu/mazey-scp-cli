@@ -259,7 +259,7 @@ scp-next --help</code></pre>
               <h3 class="h5">Library</h3>
               <div class="install-command">
                 <code><%= INSTALL_COMMAND %></code>
-                <button class="btn" type="button" data-copy-install>Copy</button>
+                <button class="btn" type="button" data-copy-install hidden>Copy</button>
               </div>
               <p
                 class="copy-status"
@@ -300,7 +300,8 @@ await upload({
   password: process.env.SCP_NEXT_PASSWORD,
   localPath: "./dist",
   remotePath: "/var/www/example",
-  recursive: true
+  recursive: true,
+  dryRun: true
 });</code></pre>
             </div>
           </div>

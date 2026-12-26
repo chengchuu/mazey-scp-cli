@@ -6,7 +6,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   copyExampleText,
   generateCliExample,
-  generateTypeScriptExample
+  generateTypeScriptExample,
+  readValues
 } from "../site/examples/index.ts";
 
 const base = {
@@ -20,13 +21,14 @@ const base = {
 };
 
 describe("website example generator", () => {
-  it("keeps the copy control hidden until its script initializes", async () => {
+  it("prevents native GET submission and copying before initialization", async () => {
     const template = await readFile(
       new URL("../site/examples/index.html", import.meta.url),
       "utf8"
     );
 
     expect(template).toMatch(/data-copy-example\s+hidden/);
+    expect(template).toMatch(/<button[^>]+type="submit"[^>]+disabled/);
   });
 
   it("maps upload from local source to remote destination", () => {
@@ -34,6 +36,23 @@ describe("website example generator", () => {
       "scp-next upload './build output' /var/www/example"
     );
     expect(generateCliExample(base)).toContain("--dry-run");
+  });
+
+  it("preserves path whitespace without accepting blank paths", () => {
+    const data = new Map([
+      ["interface", "cli"],
+      ["operation", "upload"],
+      ["host", " deploy.example "],
+      ["username", " deploy "],
+      ["localPath", " file "],
+      ["remotePath", "/var/www/file "]
+    ]);
+    const values = readValues(data);
+    expect(generateCliExample(values)).toContain("upload ' file ' '/var/www/file '");
+    expect(generateTypeScriptExample(values)).toContain('localPath: " file "');
+    expect(values).toMatchObject({ host: "deploy.example", username: "deploy" });
+    data.set("localPath", "   ");
+    expect(() => readValues(data)).toThrow(/required/);
   });
 
   it("maps download from remote source to local destination", () => {
@@ -46,6 +65,31 @@ describe("website example generator", () => {
     expect(source).toContain("  --username deploy \\\n  --dry-run");
     expect(source).not.toContain("--recursive");
   });
+
+  it.each(["upload", "download"])(
+    "protects option-like %s paths and values",
+    (operation) => {
+      const source = generateCliExample({
+        ...base,
+        operation,
+        localPath: "--version",
+        host: "--help",
+        username: "-V"
+      });
+      const operands =
+        operation === "upload"
+          ? "--version /var/www/example"
+          : "/var/www/example --version";
+      expect(source.split(" \\\n  ")).toEqual([
+        `scp-next ${operation}`,
+        "--host=--help",
+        "--username=-V",
+        "--recursive",
+        "--dry-run",
+        `-- ${operands}`
+      ]);
+    }
+  );
 
   it("uses entered connection values and keeps the password in the environment", () => {
     const source = generateTypeScriptExample({
