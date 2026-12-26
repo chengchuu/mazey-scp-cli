@@ -10,6 +10,7 @@ const systemThemeQuery = "(prefers-color-scheme: dark)";
 export function initializeThemeControls(storageKey: string): () => void {
   const root = document.documentElement;
   if (root.dataset.themeControlsReady === "true") return () => undefined;
+  const typeDocTheme = document.querySelector<HTMLSelectElement>("#tsd-theme");
 
   let media: MediaQueryList | null = null;
   try {
@@ -33,13 +34,13 @@ export function initializeThemeControls(storageKey: string): () => void {
           ? (themeColor.dataset.themeColorDark ?? themeColor.content)
           : (themeColor.dataset.themeColorLight ?? themeColor.content);
     }
-    try {
-      window.localStorage.setItem(
-        "tsd-theme",
-        preference === "system" ? "os" : preference
-      );
-    } catch {
-      // TypeDoc synchronization is optional when storage is unavailable.
+    if (typeDocTheme) {
+      typeDocTheme.value = preference === "system" ? "os" : preference;
+      try {
+        window.localStorage.setItem("tsd-theme", typeDocTheme.value);
+      } catch {
+        // TypeDoc synchronization is optional when storage is unavailable.
+      }
     }
     document
       .querySelectorAll<HTMLSelectElement>("[data-theme-select]")
@@ -55,11 +56,13 @@ export function initializeThemeControls(storageKey: string): () => void {
     const control = event.target;
     if (
       !(control instanceof HTMLSelectElement) ||
-      !control.matches("[data-theme-select]")
+      (control !== typeDocTheme && !control.matches("[data-theme-select]"))
     ) {
       return;
     }
-    const preference = control.value as ThemePreference;
+    const preference = (
+      control.value === "os" ? "system" : control.value
+    ) as ThemePreference;
     setThemePreference(storageKey, preference);
     selectedPreference = preference;
     apply(preference, resolveSelectedTheme(preference));

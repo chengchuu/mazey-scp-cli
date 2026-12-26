@@ -15,6 +15,9 @@ async function copyInstallCommand(): Promise<void> {
   }
 }
 
-copyButton?.addEventListener("click", () => {
-  void copyInstallCommand();
-});
+if (copyButton) {
+  copyButton.addEventListener("click", () => {
+    void copyInstallCommand();
+  });
+  copyButton.hidden = false;
+}

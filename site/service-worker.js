@@ -1,4 +1,4 @@
-/* global self, caches, fetch, URL */
+/* global self, caches, fetch, Response, URL */
 /* eslint-disable no-undef */
 
 const PROJECT_BASE = "__BASE_PATH__";
@@ -61,16 +61,30 @@ async function matchCurrentCache(request) {
 }
 
 async function networkFirst(request) {
+  const url = new URL(request.url);
+  // Static documentation is identical across query strings; keep the original
+  // navigation URL for the network and the page's client-side preferences.
+  const cacheKey = request.mode === "navigate" ? url.pathname : request;
   try {
     const response = await fetch(request);
-    await cacheResponse(request, response);
+    await cacheResponse(cacheKey, response);
     return response;
   } catch (error) {
-    const cached = await matchCurrentCache(request);
+    const cached = await matchCurrentCache(cacheKey);
     if (cached) return cached;
     if (request.mode === "navigate") {
+      if (APP_SHELL_PATHS.has(`${url.pathname}/`)) {
+        url.pathname += "/";
+        return Response.redirect(url);
+      }
+      const route = url.pathname.replace(/\/index\.html$/, "/");
+      if (route !== url.pathname && APP_SHELL_PATHS.has(route)) {
+        const page = await matchCurrentCache(route);
+        if (page) return page;
+      }
       const home = await matchCurrentCache(PROJECT_BASE);
-      if (home) return home;
+      // Relative links on the homepage need the project root as their base.
+      if (home) return Response.redirect(new URL(PROJECT_BASE, self.location.origin));
     }
     throw error;
   }
@@ -126,7 +140,7 @@ self.addEventListener("fetch", (event) => {
   if (!isProjectRequest(request)) return;
 
   const isDocument = request.mode === "navigate" || request.destination === "document";
-  const needsFreshness = ["script", "style"].includes(request.destination);
+  const needsFreshness = ["script", "style", "manifest"].includes(request.destination);
   const isCacheFirstAsset = ["font", "image"].includes(request.destination);
 
   if (isDocument || needsFreshness) event.respondWith(networkFirst(request));

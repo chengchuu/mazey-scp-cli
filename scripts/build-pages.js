@@ -147,6 +147,11 @@ export function transformApiHtml(html, relativeFile) {
     .replace(/<link rel="canonical"[^>]*>/i, "")
     .replace(/<link rel="icon"[^>]*>/i, "")
     .replace(/<link rel="apple-touch-icon"[^>]*>/gi, "")
+    // Reuse the guarded theme bootstrap when browser storage is blocked.
+    .replace(
+      /(<script>document\.documentElement\.dataset\.theme\s*=\s*)localStorage\.getItem\(["']tsd-theme["']\)/,
+      "$1document.documentElement.dataset.bsTheme"
+    )
     .replace(/<html\b(?![^>]*data-bs-theme)/i, '<html data-bs-theme="light"')
     .replace("</head>", `${metadata}</head>`);
 
@@ -160,13 +165,14 @@ export function transformApiHtml(html, relativeFile) {
   if (!toolbarPattern.test(output)) {
     throw new Error(`Missing TypeDoc toolbar in ${relativeFile}`);
   }
-  const links = `<nav class="site-project-links" aria-label="Project links"><a href="${pages.home.url}">Project home</a><a href="${pages.api.url}">API overview</a><a href="${projectConfig.urls.github}">GitHub</a><a href="${projectConfig.urls.npm}">npm package</a><span class="site-pwa-status" role="status" aria-live="polite" data-pwa-status></span><label class="theme-control"><span>Theme</span><select data-theme-select aria-label="Choose API documentation theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></nav>`;
+  const links = `<nav class="site-project-links" aria-label="Project links"><a href="${projectConfig.site.basePath}">Project home</a><a href="${projectConfig.site.basePath}api/">API overview</a><a href="${projectConfig.urls.github}">GitHub</a><a href="${projectConfig.urls.npm}">npm package</a><span class="site-pwa-status" role="status" aria-live="polite" data-pwa-status></span><label class="theme-control"><span>Theme</span><select data-theme-select aria-label="Choose API documentation theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></nav>`;
   output = output.replace(toolbarPattern, `$1${links}`);
   return ensureOneH1(output, title);
 }
 
-function contentFingerprint(docs) {
+function contentFingerprint(docs, worker) {
   const hash = createHash("sha256");
+  hash.update(worker);
   walkFiles(docs)
     .filter((file) => file !== "service-worker.js" && !file.endsWith(".map"))
     .forEach((file) => {
@@ -272,6 +278,7 @@ export function buildPages({ rootDir = defaultRoot } = {}) {
     `${projectConfig.site.basePath}assets/examples.js`,
     `${projectConfig.site.basePath}assets/api.css`,
     `${projectConfig.site.basePath}assets/api.js`,
+    `${projectConfig.site.basePath}images/transfer-flow.svg`,
     `${projectConfig.site.basePath}images/${projectConfig.assets.logoFile}`,
     projectConfig.assets.faviconUrl,
     projectConfig.assets.appleTouchIconUrl,
@@ -290,12 +297,12 @@ export function buildPages({ rootDir = defaultRoot } = {}) {
   const worker = readFileSync(workerSource, "utf8")
     .replaceAll("__BASE_PATH__", projectConfig.site.basePath)
     .replaceAll("__CACHE_PREFIX__", projectConfig.pwa.cachePrefix)
-    .replaceAll(
-      "__CACHE_NAME__",
-      `${projectConfig.pwa.cachePrefix}${contentFingerprint(docs)}`
-    )
     .replace("__APP_SHELL__", JSON.stringify([...new Set(shell)]));
-  writeFileSync(path.join(docs, "service-worker.js"), worker);
+  const cacheName = `${projectConfig.pwa.cachePrefix}${contentFingerprint(docs, worker)}`;
+  writeFileSync(
+    path.join(docs, "service-worker.js"),
+    worker.replaceAll("__CACHE_NAME__", cacheName)
+  );
 }
 
 if (

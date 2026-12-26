@@ -55,6 +55,9 @@ describe("production HTML generation", () => {
       expect(readFileSync(path.join(output, "index.html"), "utf8")).toContain(
         'class="row align-items-center gx-4 gy-5 gx-lg-5"'
       );
+      expect(readFileSync(path.join(output, "index.html"), "utf8")).toContain(
+        "dryRun: true"
+      );
     } finally {
       await new Promise((resolve, reject) => {
         compiler.close((error) => (error ? reject(error) : resolve()));
@@ -92,6 +95,18 @@ describe("website project configuration", () => {
 });
 
 describe("TypeDoc HTML transformation", () => {
+  it("keeps TypeDoc startup independent of browser storage access", () => {
+    const input = typedocHtml.replace(
+      "<body>",
+      '<body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";</script>'
+    );
+    const output = transformApiHtml(input, "index.html");
+    expect(output).toContain(
+      "document.documentElement.dataset.theme = document.documentElement.dataset.bsTheme"
+    );
+    expect(output).toContain('document.body.style.display="none"');
+  });
+
   it("uses bundled README branding without rewriting external images", () => {
     const input = typedocHtml.replace(
       "</main>",
@@ -110,6 +125,8 @@ describe("TypeDoc HTML transformation", () => {
       `<link rel="canonical" href="${projectConfig.site.pages.api.url}">`
     );
     expect(transformed).toContain('class="site-project-links"');
+    expect(transformed).toContain('href="/scp-next/">Project home</a>');
+    expect(transformed).toContain('href="/scp-next/api/">API overview</a>');
     expect(transformed).not.toMatch(/data-pwa-update|site-pwa-update/);
     expect(transformed.match(/<h1\b/g)).toHaveLength(1);
   });
@@ -161,6 +178,10 @@ describe("Pages branding assets", () => {
           path.join(source, "images", file),
           path.join(root, "dist-dev/images", file)
         );
+      cpSync(
+        path.join(source, "site/assets/transfer-flow.svg"),
+        path.join(root, "dist-dev/images/transfer-flow.svg")
+      );
       for (const file of [
         "shared.css",
         "shared.js",
@@ -214,7 +235,17 @@ describe("Pages branding assets", () => {
       const worker = readFileSync(path.join(root, "docs/service-worker.js"), "utf8");
       expect(worker).toContain(projectConfig.assets.faviconUrl);
       expect(worker).toContain(projectConfig.assets.appleTouchIconUrl);
+      expect(worker).toContain("/scp-next/images/transfer-flow.svg");
       expect(worker).not.toContain("/images/logo.svg");
+
+      // A worker-only update must not overwrite the active worker's cache.
+      const workerSource = path.join(root, "site/service-worker.js");
+      writeFileSync(workerSource, readFileSync(workerSource, "utf8") + "\n// update");
+      buildPages({ rootDir: root });
+      const updated = readFileSync(path.join(root, "docs/service-worker.js"), "utf8");
+      expect(updated.match(/const CACHE_NAME = .+;/)[0]).not.toBe(
+        worker.match(/const CACHE_NAME = .+;/)[0]
+      );
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

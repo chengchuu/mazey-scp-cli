@@ -22,6 +22,7 @@ const contentTypes = {
 };
 
 function resolveRequest(pathname) {
+  if (pathname === projectConfig.site.basePath.slice(0, -1)) return docs;
   if (!pathname.startsWith(projectConfig.site.basePath)) return null;
   let relative;
   try {
@@ -29,18 +30,31 @@ function resolveRequest(pathname) {
   } catch {
     return null;
   }
-  const candidate = path.resolve(docs, relative || "index.html");
+  const candidate = path.resolve(docs, relative);
   const withinDocs = candidate === docs || candidate.startsWith(`${docs}${path.sep}`);
   if (!withinDocs) return null;
-  if (existsSync(candidate) && statSync(candidate).isDirectory()) {
-    return path.join(candidate, "index.html");
-  }
   return candidate;
 }
 
 http
   .createServer((request, response) => {
-    const file = resolveRequest(new URL(request.url || "/", "http://local").pathname);
+    let url;
+    try {
+      url = new URL(request.url || "/", "http://local");
+    } catch {
+      response.writeHead(400);
+      response.end();
+      return;
+    }
+    let file = resolveRequest(url.pathname);
+    if (file && existsSync(file) && statSync(file).isDirectory()) {
+      if (!url.pathname.endsWith("/")) {
+        response.writeHead(301, { Location: `${url.pathname}/${url.search}` });
+        response.end();
+        return;
+      }
+      file = path.join(file, "index.html");
+    }
     if (!file || !existsSync(file) || !statSync(file).isFile()) {
       response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
       response.end("Not found");
