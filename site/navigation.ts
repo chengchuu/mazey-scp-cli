@@ -24,35 +24,37 @@ export function initializeNavigation(
     const collapse = Collapse.getOrCreateInstance(navigation, {
       toggle: false
     });
-    let restoreFocus = false;
+    const isExpanded = () => toggle.getAttribute("aria-expanded") === "true";
+    const closeMenu = () => {
+      if (!isExpanded()) return;
+      // Bootstrap ignores hide() while the opening transition is running.
+      if (navigation.classList.contains("collapsing")) {
+        navigation.addEventListener("shown.bs.collapse", closeMenu, { once: true });
+      } else {
+        collapse.hide();
+      }
+    };
 
-    toggle.addEventListener("click", () => collapse.toggle());
+    toggle.addEventListener("click", () =>
+      isExpanded() ? closeMenu() : collapse.toggle()
+    );
     navigation.addEventListener("show.bs.collapse", () => {
       toggle.setAttribute("aria-expanded", "true");
     });
     navigation.addEventListener("hide.bs.collapse", () => {
       toggle.setAttribute("aria-expanded", "false");
     });
-    navigation.addEventListener("hidden.bs.collapse", () => {
-      if (restoreFocus) toggle.focus();
-      restoreFocus = false;
+    documentRef.addEventListener("focusin", (event) => {
+      if (event.target instanceof Node && !navbar.contains(event.target)) closeMenu();
     });
     navigation.addEventListener("click", (event) => {
       const target = event.target;
-      if (
-        target instanceof Element &&
-        target.closest("a") &&
-        navigation.classList.contains("show")
-      ) {
-        collapse.hide();
-      }
+      if (target instanceof Element && target.closest("a")) closeMenu();
     });
     documentRef.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape" || !navigation.classList.contains("show")) {
-        return;
-      }
-      restoreFocus = true;
-      collapse.hide();
+      if (event.key !== "Escape" || !isExpanded()) return;
+      toggle.focus();
+      closeMenu();
     });
   });
 }

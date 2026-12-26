@@ -21,13 +21,22 @@ export function generateCliExample(values: ExampleValues): string {
   const source = values.operation === "upload" ? values.localPath : values.remotePath;
   const destination =
     values.operation === "upload" ? values.remotePath : values.localPath;
-  return [
-    `scp-next ${values.operation} ${shellArgument(source)} ${shellArgument(destination)} \\`,
-    `  --host ${shellArgument(values.host)} \\`,
-    `  --username ${shellArgument(values.username)} \\`,
-    ...(values.recursive ? ["  --recursive \\"] : []),
-    "  --dry-run"
-  ].join("\n");
+  const operands = `${shellArgument(source)} ${shellArgument(destination)}`;
+  const option = (name: string, value: string) =>
+    `--${name}${value.startsWith("-") ? "=" : " "}${shellArgument(value)}`;
+  const options = [
+    option("host", values.host),
+    option("username", values.username),
+    ...(values.recursive ? ["--recursive"] : []),
+    "--dry-run"
+  ];
+  // Commander needs the option terminator before dash-prefixed paths.
+  const command = `scp-next ${values.operation}`;
+  const lines =
+    source.startsWith("-") || destination.startsWith("-")
+      ? [command, ...options, `-- ${operands}`]
+      : [`${command} ${operands}`, ...options];
+  return lines.join(" \\\n  ");
 }
 
 export function generateTypeScriptExample(values: ExampleValues): string {
@@ -57,11 +66,10 @@ export async function copyExampleText(
   await writeText(text);
 }
 
-function readValues(form: HTMLFormElement): ExampleValues {
-  const data = new FormData(form);
+export function readValues(data: FormData): ExampleValues {
   const value = (name: string) => {
     const entry = data.get(name);
-    return typeof entry === "string" ? entry.trim() : "";
+    return typeof entry === "string" ? entry : "";
   };
   const exampleInterface = value("interface");
   const operation = value("operation");
@@ -76,11 +84,16 @@ function readValues(form: HTMLFormElement): ExampleValues {
     operation,
     localPath: value("localPath"),
     remotePath: value("remotePath"),
-    host: value("host"),
-    username: value("username"),
+    host: value("host").trim(),
+    username: value("username").trim(),
     recursive: data.get("recursive") === "on"
   };
-  if (!values.localPath || !values.remotePath || !values.host || !values.username) {
+  if (
+    !values.localPath.trim() ||
+    !values.remotePath.trim() ||
+    !values.host ||
+    !values.username
+  ) {
     throw new Error("Local path, remote path, host, and username are required.");
   }
   if (
@@ -101,10 +114,10 @@ if (typeof document !== "undefined") {
   const copyStatus = document.querySelector<HTMLElement>("[data-copy-example-status]");
   let copyRequestId = 0;
 
-  const resetCopyFeedback = () => {
+  const resetCopyFeedback = (available: boolean) => {
     copyRequestId += 1;
     if (copyButton) {
-      copyButton.disabled = false;
+      copyButton.disabled = !available;
       copyButton.textContent = "Copy code";
     }
     if (copyStatus) copyStatus.textContent = "";
@@ -113,22 +126,28 @@ if (typeof document !== "undefined") {
   form?.addEventListener("submit", (event) => {
     event.preventDefault();
     try {
-      const values = readValues(form);
+      const values = readValues(new FormData(form));
       if (output) {
         output.textContent =
           values.exampleInterface === "cli"
             ? generateCliExample(values)
             : generateTypeScriptExample(values);
       }
-      resetCopyFeedback();
+      resetCopyFeedback(true);
       if (errorRegion) errorRegion.textContent = "";
     } catch (error) {
+      if (output) output.textContent = "";
+      resetCopyFeedback(false);
       if (errorRegion) {
         errorRegion.textContent =
           error instanceof Error ? error.message : "The example could not be generated.";
       }
     }
   });
+
+  // Keep native GET submission disabled until the local handler is installed.
+  const submit = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+  if (submit) submit.disabled = false;
 
   copyButton?.addEventListener("click", () => {
     const text = output?.textContent ?? "";

@@ -221,7 +221,7 @@ a {
   height: 2rem;
   margin-bottom: 1rem;
   border-radius: 50%;
-  color: #ffffff;
+  color: var(--scp-background);
   background: var(--scp-primary);
   font-weight: 750;
 }
@@ -314,17 +314,29 @@ a {
     justify-content: center;
   }
 
-  [data-nav-enhanced="true"] .site-navbar .navbar-collapse:not(.show) {
-    display: none;
+  html:not([data-nav-enhanced]) .site-header {
+    position: static;
   }
 
-  .site-navbar .navbar-collapse {
-    padding: 1rem 0 0.75rem;
+  /* Keep anchor targets stationary as the menu closes. */
+  [data-nav-enhanced="true"] .site-navbar .navbar-collapse {
+    position: absolute;
+    inset: 100% 0 auto;
+    max-height: calc(100vh - 100%);
+    max-height: calc(100dvh - 100%);
+    padding-inline: max(0.75rem, (100% - 58.5rem) / 2);
+    background: var(--scp-background);
+    border-bottom: 1px solid var(--scp-border);
+  }
+
+  .site-navbar .navbar-collapse.show {
+    overflow-y: auto;
   }
 
   .theme-control {
     margin-top: 0.5rem;
     padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
     border-top: 1px solid var(--scp-border);
   }
 }

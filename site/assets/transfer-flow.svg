@@ -15,14 +15,10 @@
   <text x="774" y="170" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#3d4b42">server paths</text>
   <text x="774" y="214" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" fill="#5c675f">/var/www/app</text>
   <text x="774" y="242" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" fill="#5c675f">/var/log/app.log</text>
-  <path d="M326 170 H338" stroke="#d58f27" stroke-width="8" stroke-linecap="round" />
-  <path d="M622 170 H634" stroke="#d58f27" stroke-width="8" stroke-linecap="round" />
-  <path d="M326 210 H338" stroke="#2b6cb0" stroke-width="8" stroke-linecap="round" />
-  <path d="M622 210 H634" stroke="#2b6cb0" stroke-width="8" stroke-linecap="round" />
-  <path d="M326 170 H622" stroke="#d58f27" stroke-width="6" stroke-linecap="round" />
-  <path d="M622 210 H326" stroke="#2b6cb0" stroke-width="6" stroke-linecap="round" />
-  <path d="M622 170 l-20 -13 v26 z" fill="#d58f27" />
-  <path d="M326 210 l20 -13 v26 z" fill="#2b6cb0" />
+  <path d="M326 140 H622" stroke="#d58f27" stroke-width="6" stroke-linecap="round" />
+  <path d="M622 234 H326" stroke="#2b6cb0" stroke-width="6" stroke-linecap="round" />
+  <path d="M622 140 l-20 -13 v26 z" fill="#d58f27" />
+  <path d="M326 234 l20 -13 v26 z" fill="#2b6cb0" />
   <text x="480" y="316" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" font-weight="700" fill="#16351f">upload: local source to remote destination</text>
   <text x="480" y="348" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" font-weight="700" fill="#16351f">download: remote source to local destination</text>
 </svg>

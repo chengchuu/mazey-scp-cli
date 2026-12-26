@@ -45,6 +45,8 @@ export function initializeInstallExperience(
   const installButtons = Array.from(
     documentRef.querySelectorAll<HTMLButtonElement>("[data-pwa-install]")
   );
+  // Leave the native install prompt available on pages without an install button.
+  if (!installButtons.length) return () => undefined;
   const standaloneQuery = windowRef.matchMedia("(display-mode: standalone)");
   const showInstalledState = () => {
     deferredPrompt = null;
@@ -84,7 +86,7 @@ export function initializeInstallExperience(
         "The installation prompt could not be opened. Use the browser install menu instead."
       );
     } finally {
-      setInstallVisibility(documentRef, false);
+      setInstallVisibility(documentRef, deferredPrompt !== null);
     }
   };
   const handleInstalled = () => {
