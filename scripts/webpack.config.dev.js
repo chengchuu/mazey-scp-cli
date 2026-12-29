@@ -8,9 +8,9 @@ import projectConfig from "../project.config.js";
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 const resolve = (relativePath) => path.resolve(currentDirectory, relativePath);
-const pagesBase = process.env.GITHUB_PAGES === "true" ? projectConfig.site.basePath : "/";
 const pwaEnabled =
   process.env.GITHUB_PAGES === "true" || process.env.PWA_ENABLED === "true";
+const pagesBase = pwaEnabled ? projectConfig.site.basePath : "/";
 const { pages, theme } = projectConfig.site;
 const socialImage = projectConfig.seo.openGraphImage;
 const templateParameters = {
@@ -107,7 +107,26 @@ export default {
   devServer: {
     port: 8080,
     host: "0.0.0.0",
-    static: [{ directory: resolve("../dist-dev") }, { directory: resolve("../docs") }],
+    static: [{ directory: resolve("../docs"), publicPath: pagesBase }],
+    setupMiddlewares(middlewares) {
+      middlewares.unshift({
+        name: "project-base",
+        middleware(request, response, next) {
+          const { basePath } = projectConfig.site;
+          if (pwaEnabled && /^\/(?:$|\?|(?:api|examples)(?:[/?]|$))/.test(request.url)) {
+            response.writeHead(302, { Location: basePath + request.url.slice(1) });
+            response.end();
+            return;
+          }
+          // TypeDoc's project links and icons use the Pages prefix even in local docs.
+          if (!pwaEnabled && request.url.startsWith(basePath)) {
+            request.url = request.url.slice(basePath.length - 1);
+          }
+          next();
+        }
+      });
+      return middlewares;
+    },
     allowedHosts: [".mazey.net"]
   },
   module: {

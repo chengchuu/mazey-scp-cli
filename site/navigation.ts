@@ -44,9 +44,11 @@ export function initializeNavigation(
     navigation.addEventListener("hide.bs.collapse", () => {
       toggle.setAttribute("aria-expanded", "false");
     });
-    documentRef.addEventListener("focusin", (event) => {
+    const closeOutside = (event: Event) => {
       if (event.target instanceof Node && !navbar.contains(event.target)) closeMenu();
-    });
+    };
+    documentRef.addEventListener("focusin", closeOutside);
+    documentRef.addEventListener("click", closeOutside);
     navigation.addEventListener("click", (event) => {
       const target = event.target;
       if (target instanceof Element && target.closest("a")) closeMenu();

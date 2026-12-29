@@ -20,12 +20,30 @@
 - `commander`: small CLI parser with solid help/version support.
 - `mazey`: shared utilities for defined-value assignment and byte-size formatting.
 - `zod`: validates configuration file shape without exposing schema objects in the public API.
-- `rollup`: emits ESM, CommonJS, declarations, the CLI entry, and source maps while keeping
-  runtime dependencies external.
+- `rollup`: emits ESM, CommonJS, declarations, the CLI entry, and source maps.
 - `webpack`: builds only the public website and interactive example generator.
 - `typedoc`: generates API documentation before the deterministic Pages assembly step.
 - `bootstrap`: provides the website layout and color-mode foundation as a development dependency.
 - `vitest`: fast TypeScript-friendly unit and integration tests.
+
+## SSH Packaging
+
+Rollup bundles `ssh2-sftp-client`, `ssh2`, and their required JavaScript dependencies
+in `dist/ssh/runtime.cjs`. Both library formats and the CLI load this shared module.
+Node built-ins and the packages listed in
+`dependencies` stay external. The SSH packages are pinned in `devDependencies` so npm
+does not install them separately for consumers.
+
+The build removes the optional loads of `sshcrypto.node` (native acceleration) and
+`cpu-features` (CPU-based cipher ordering). This selects the upstream fallbacks even
+when native addons exist on the build machine. Host verification and authentication
+still use the same client code. The build keeps the upstream Windows Pageant helper
+at `dist/util/pagent.exe` and collects the bundled packages' licenses in
+`dist/THIRD-PARTY-LICENSES.txt`.
+
+Review SSH dependency updates when releasing security fixes. Consumers receive bundled
+fixes through a new `scp-next` release. Test the tarball outside the checkout so local
+development packages cannot satisfy missing imports.
 
 ## Website Build Boundary
 
@@ -38,6 +56,11 @@ Rollup remains the sole npm package bundler. Webpack emits the homepage and `/ex
 into `docs/`. The assembly step also transforms TypeDoc HTML and generates crawler, manifest,
 icon, and service-worker files. These output directories are generated and must not be edited by
 hand.
+
+Run `npm run docs` before local API or PWA testing so the development server can serve
+the generated TypeDoc pages, manifest, and worker. `npm run dev` serves the site at
+`/` by default. `PWA_ENABLED=true npm run dev` serves it under `/scp-next/` so the
+worker scope covers the pages and assets.
 
 ## Transfer Terminology
 

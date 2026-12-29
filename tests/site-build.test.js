@@ -9,7 +9,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, URL } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import webpack from "webpack";
 
 import projectConfig from "../project.config.js";
@@ -65,6 +65,39 @@ describe("production HTML generation", () => {
       rmSync(output, { recursive: true, force: true });
     }
   }, 60_000);
+});
+
+describe("local Pages routes", () => {
+  it.each([false, true])(
+    "serves TypeDoc and Webpack with PWA enabled = %s",
+    async (enabled) => {
+      vi.stubEnv("GITHUB_PAGES", "false");
+      vi.stubEnv("PWA_ENABLED", String(enabled));
+      vi.resetModules();
+      try {
+        const { default: config } = await import("../scripts/webpack.config.dev.js");
+        const prefix = enabled ? "/scp-next/" : "/";
+        expect(config.output.publicPath).toBe(prefix);
+        expect(config.devServer.static[0].publicPath).toBe(prefix);
+        const [route] = config.devServer.setupMiddlewares([]);
+        const request = { url: enabled ? "/examples/?ref=dev" : "/scp-next/api/" };
+        const response = { writeHead: vi.fn(), end: vi.fn() };
+        const next = vi.fn();
+        route.middleware(request, response, next);
+        if (enabled) {
+          expect(response.writeHead).toHaveBeenCalledWith(302, {
+            Location: "/scp-next/examples/?ref=dev"
+          });
+          expect(next).not.toHaveBeenCalled();
+        } else {
+          expect(request.url).toBe("/api/");
+          expect(next).toHaveBeenCalledOnce();
+        }
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    }
+  );
 });
 
 describe("website project configuration", () => {

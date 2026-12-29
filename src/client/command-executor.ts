@@ -1,4 +1,4 @@
-import { Client } from "ssh2";
+import { Client } from "./ssh-runtime.js";
 import type { ClientChannel } from "ssh2";
 
 import {

@@ -1,6 +1,6 @@
 {
   "name": "scp-next",
-  "version": "1.1.12",
+  "version": "1.1.13",
   "description": "An SCP CLI and library for secure SSH file transfers using SFTP.",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -44,11 +44,11 @@
     "seo:validate": "node scripts/validate-seo.js",
     "pwa:validate": "node scripts/validate-pwa.js",
     "pages:preview": "npm run docs && node scripts/preview-pages.js",
-    "preview": "npm run typecheck && npm run lint && npm test && npm run build && npm run docs",
+    "preview": "npm run typecheck && npm run lint && npm run build && npm test && npm run docs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit && tsc --noEmit --project tsconfig.site.json",
-    "prepublishOnly": "npm run clean && npm run typecheck && npm run lint && npm test && npm run build"
+    "prepublishOnly": "npm run clean && npm run typecheck && npm run lint && npm run build && npm test"
   },
   "keywords": [
     "scp",
@@ -78,12 +78,12 @@
   "dependencies": {
     "commander": "^12.1.0",
     "mazey": "^5.10.4",
-    "ssh2": "^1.17.0",
-    "ssh2-sftp-client": "^11.0.0",
     "zod": "^3.23.8"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
+    "@rollup/plugin-commonjs": "^29.1.2",
+    "@rollup/plugin-json": "^6.2.0",
     "@rollup/plugin-node-resolve": "^16.0.3",
     "@rollup/plugin-typescript": "^12.3.0",
     "@types/node": "^22.10.2",
@@ -100,6 +100,8 @@
     "rimraf": "^6.0.1",
     "rollup": "^4.62.2",
     "rollup-plugin-dts": "^6.4.1",
+    "ssh2": "1.17.0",
+    "ssh2-sftp-client": "11.0.0",
     "ts-loader": "^9.6.2",
     "tslib": "^2.8.1",
     "typedoc": "^0.28.20",

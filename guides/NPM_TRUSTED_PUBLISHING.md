@@ -134,8 +134,8 @@ From the repository root, run the established package checks:
 npm run clean
 npm run typecheck
 npm run lint
-npm test
 npm run build
+npm test
 npm run docs:links
 npm pack --dry-run
 git diff --check

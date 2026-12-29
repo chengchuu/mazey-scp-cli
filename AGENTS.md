@@ -57,8 +57,8 @@ Download   Remote  Local
   configuration.
 - `site`: source for the Bootstrap website, interactive examples, shared browser behavior, and
   service worker.
-- `scripts/rollup.config.mjs`: npm package build configuration; runtime dependencies remain
-  external.
+- `scripts/rollup.config.mjs`: bundle the SSH and SFTP JavaScript dependencies without
+  optional native addons. Keep Node built-ins and packages in `dependencies` external.
 - `scripts/webpack.config.dev.js`: website and interactive-example build configuration.
 - `scripts/build-pages.js`: deterministic final Pages assembly, TypeDoc transformation, metadata,
   generated images, manifest, sitemap, and service-worker output.
@@ -157,8 +157,8 @@ Use npm scripts:
 ```bash
 npm run typecheck
 npm run lint
-npm test
 npm run build
+npm test
 npm run docs:links
 npm run docs
 npm pack --dry-run
@@ -184,8 +184,8 @@ Before publishing or final validation, run:
 npm run clean
 npm run typecheck
 npm run lint
-npm test
 npm run build
+npm test
 npm pack --dry-run
 ```
 

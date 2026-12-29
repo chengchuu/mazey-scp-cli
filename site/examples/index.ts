@@ -107,50 +107,51 @@ export function readValues(data: FormData): ExampleValues {
 }
 
 if (typeof document !== "undefined") {
-  const form = document.querySelector<HTMLFormElement>("[data-example-form]");
-  const output = document.querySelector<HTMLElement>("[data-example-output]");
-  const errorRegion = document.querySelector<HTMLElement>("[data-example-error]");
-  const copyButton = document.querySelector<HTMLButtonElement>("[data-copy-example]");
-  const copyStatus = document.querySelector<HTMLElement>("[data-copy-example-status]");
+  const form = document.querySelector<HTMLFormElement>("[data-example-form]")!;
+  const output = document.querySelector<HTMLElement>("[data-example-output]")!;
+  const errorRegion = document.querySelector<HTMLElement>("[data-example-error]")!;
+  const copyButton = document.querySelector<HTMLButtonElement>("[data-copy-example]")!;
+  const copyStatus = document.querySelector<HTMLElement>("[data-copy-example-status]")!;
   let copyRequestId = 0;
 
   const resetCopyFeedback = (available: boolean) => {
     copyRequestId += 1;
-    if (copyButton) {
-      copyButton.disabled = !available;
-      copyButton.textContent = "Copy code";
-    }
-    if (copyStatus) copyStatus.textContent = "";
+    copyButton.disabled = !available;
+    copyButton.textContent = "Copy code";
+    copyStatus.textContent = "";
   };
 
-  form?.addEventListener("submit", (event) => {
+  const clearExample = () => {
+    output.textContent = "";
+    errorRegion.textContent = "";
+    resetCopyFeedback(false);
+  };
+
+  form.addEventListener("input", clearExample);
+  form.addEventListener("submit", (event) => {
     event.preventDefault();
+    let values: ExampleValues;
     try {
-      const values = readValues(new FormData(form));
-      if (output) {
-        output.textContent =
-          values.exampleInterface === "cli"
-            ? generateCliExample(values)
-            : generateTypeScriptExample(values);
-      }
-      resetCopyFeedback(true);
-      if (errorRegion) errorRegion.textContent = "";
+      values = readValues(new FormData(form));
     } catch (error) {
-      if (output) output.textContent = "";
-      resetCopyFeedback(false);
-      if (errorRegion) {
-        errorRegion.textContent =
-          error instanceof Error ? error.message : "The example could not be generated.";
-      }
+      clearExample();
+      errorRegion.textContent =
+        error instanceof Error ? error.message : "The example could not be generated.";
+      return;
     }
+    output.textContent =
+      values.exampleInterface === "cli"
+        ? generateCliExample(values)
+        : generateTypeScriptExample(values);
+    resetCopyFeedback(true);
+    errorRegion.textContent = "";
   });
 
   // Keep native GET submission disabled until the local handler is installed.
-  const submit = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
-  if (submit) submit.disabled = false;
+  form.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled = false;
 
-  copyButton?.addEventListener("click", () => {
-    const text = output?.textContent ?? "";
+  copyButton.addEventListener("click", () => {
+    const text = output.textContent;
     const requestId = ++copyRequestId;
     copyButton.disabled = true;
     copyButton.textContent = "Copying...";
@@ -159,17 +160,15 @@ if (typeof document !== "undefined") {
         if (requestId !== copyRequestId) return;
         copyButton.disabled = false;
         copyButton.textContent = "Copied";
-        if (copyStatus) copyStatus.textContent = "Generated example copied.";
+        copyStatus.textContent = "Generated example copied.";
       })
       .catch(() => {
         if (requestId !== copyRequestId) return;
         copyButton.disabled = false;
         copyButton.textContent = "Copy code";
-        if (copyStatus) {
-          copyStatus.textContent =
-            "Copy was unavailable. Select the generated example manually.";
-        }
+        copyStatus.textContent =
+          "Copy was unavailable. Select the generated example manually.";
       });
   });
-  if (copyButton) copyButton.hidden = false;
+  copyButton.hidden = false;
 }

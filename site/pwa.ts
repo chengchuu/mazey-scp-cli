@@ -42,13 +42,14 @@ export function initializeInstallExperience(
   windowRef: Window = window
 ): () => void {
   let deferredPrompt: BeforeInstallPromptEvent | null = null;
+  let installed = false;
   const installButtons = Array.from(
     documentRef.querySelectorAll<HTMLButtonElement>("[data-pwa-install]")
   );
   // Leave the native install prompt available on pages without an install button.
   if (!installButtons.length) return () => undefined;
   const standaloneQuery = windowRef.matchMedia("(display-mode: standalone)");
-  const showInstalledState = () => {
+  const showStandaloneState = () => {
     deferredPrompt = null;
     setInstallVisibility(documentRef, false);
     documentRef
@@ -59,6 +60,7 @@ export function initializeInstallExperience(
   };
   const handlePrompt = (event: Event) => {
     if (isStandalonePWA()) return;
+    installed = false;
     const prompt = event as BeforeInstallPromptEvent;
     prompt.preventDefault();
     deferredPrompt = prompt;
@@ -74,6 +76,7 @@ export function initializeInstallExperience(
     try {
       await prompt.prompt();
       const choice = await prompt.userChoice;
+      if (installed) return;
       announce(
         documentRef,
         choice.outcome === "accepted"
@@ -81,6 +84,7 @@ export function initializeInstallExperience(
           : "Installation was dismissed. You can use the browser install menu later."
       );
     } catch {
+      if (installed) return;
       announce(
         documentRef,
         "The installation prompt could not be opened. Use the browser install menu instead."
@@ -90,17 +94,19 @@ export function initializeInstallExperience(
     }
   };
   const handleInstalled = () => {
-    showInstalledState();
+    installed = true;
+    deferredPrompt = null;
+    setInstallVisibility(documentRef, false);
     announce(documentRef, "The scp-next documentation was installed.");
   };
   const handleDisplayMode = () => {
-    if (isStandalonePWA()) showInstalledState();
+    if (isStandalonePWA()) showStandaloneState();
   };
   const handleInstallClick = () => {
     void handleInstall();
   };
 
-  if (isStandalonePWA()) showInstalledState();
+  if (isStandalonePWA()) showStandaloneState();
   installButtons.forEach((button) =>
     button.addEventListener("click", handleInstallClick)
   );

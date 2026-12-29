@@ -51,6 +51,10 @@ Library:
 npm install scp-next
 ```
 
+The published CLI and library include the JavaScript code for SSH and SFTP. You can
+leave npm's install-script policy unchanged. No native build or script approval for
+`ssh2` or `cpu-features` is required.
+
 ## Quick Start
 
 Upload a directory:
@@ -650,14 +654,15 @@ assignment forms from CLI logs and errors.
 npm install
 npm run typecheck
 npm run lint
-npm test
 npm run build
+npm test
 npm run docs:links
 npm run docs
 npm pack --dry-run
 ```
 
-`prepublishOnly` runs clean, typecheck, lint, tests, and build.
+`prepublishOnly` cleans the output, checks types and lint, then builds the package
+before running the tests so they exercise the files that will ship.
 
 ## Publishing
 

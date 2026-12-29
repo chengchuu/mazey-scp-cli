@@ -1,4 +1,4 @@
-import SftpClient from "ssh2-sftp-client";
+import { SftpClient } from "./ssh-runtime.js";
 import type {
   ConnectOptions as SftpConnectOptions,
   FileInfo,

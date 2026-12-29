@@ -178,3 +178,78 @@ describe("offline documentation", () => {
     expect(request("/other/")).toBeUndefined();
   });
 });
+
+it("closes the mobile menu when tapping a non-focusable area outside it", () => {
+  const outside = {};
+  vi.stubGlobal("Node", Object);
+  const listeners = {};
+  const hide = vi.fn();
+  const toggle = { getAttribute: () => "true", addEventListener() {} };
+  const navigation = {
+    classList: { add() {}, contains: () => false },
+    addEventListener() {}
+  };
+  const navbar = {
+    dataset: {},
+    contains: (node) => node !== outside,
+    querySelector: (selector) => (selector === "[data-nav-toggle]" ? toggle : navigation)
+  };
+  initializeNavigation(
+    { getOrCreateInstance: () => ({ hide }) },
+    {
+      documentElement: { dataset: {} },
+      querySelectorAll: () => [navbar],
+      addEventListener: (name, listener) => {
+        listeners[name] = listener;
+      }
+    }
+  );
+  listeners.click({ target: toggle });
+  expect(hide).not.toHaveBeenCalled();
+  listeners.click({ target: outside });
+  expect(hide).toHaveBeenCalledOnce();
+});
+
+it("keeps the installation confirmation visible when userChoice resolves late", async () => {
+  const events = {};
+  const help = { hidden: false };
+  const status = {};
+  const button = {
+    closest: () => null,
+    addEventListener: (name, listener) => {
+      events[name] = listener;
+    },
+    removeEventListener() {}
+  };
+  const elements = {
+    "[data-pwa-install]": button,
+    "[data-pwa-install-help]": help,
+    "[data-pwa-status]": status
+  };
+  const browser = {
+    matchMedia: () => ({ matches: false }),
+    addEventListener: (name, listener) => {
+      events[name] = listener;
+    },
+    removeEventListener() {}
+  };
+  const stop = initializeInstallExperience(
+    {
+      querySelectorAll: (selector) => [elements[selector]]
+    },
+    browser
+  );
+  events.beforeinstallprompt({
+    preventDefault() {},
+    prompt: async () => {},
+    userChoice: Promise.resolve({ outcome: "accepted" })
+  });
+  events.click();
+  events.appinstalled();
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(help.hidden).toBe(false);
+  expect(button.hidden).toBe(true);
+  expect(status.textContent).toBe("The scp-next documentation was installed.");
+  stop();
+});

@@ -114,3 +114,55 @@ describe("website example generator", () => {
     expect(writeText).toHaveBeenCalledWith(source);
   });
 });
+
+it("invalidates the previous command and pending copy feedback on edits", async () => {
+  const listeners = {};
+  let finishCopy;
+  const pending = new Promise((resolve) => {
+    finishCopy = resolve;
+  });
+  const output = { textContent: generateCliExample(base) };
+  const copy = {
+    addEventListener: (name, listener) => {
+      listeners[name] = listener;
+    }
+  };
+  const status = {};
+  const data = new Map(
+    Object.entries({ ...base, interface: "cli", operation: "download" })
+  );
+  const controls = {
+    "[data-example-form]": { ...copy, querySelector: () => ({}) },
+    "[data-example-output]": output,
+    "[data-copy-example]": copy,
+    "[data-copy-example-status]": status,
+    "[data-example-error]": {}
+  };
+  vi.resetModules();
+  vi.stubGlobal("document", { querySelector: (name) => controls[name] });
+  vi.stubGlobal("navigator", { clipboard: { writeText: () => pending } });
+  vi.stubGlobal(
+    "FormData",
+    class {
+      get(name) {
+        return data.get(name);
+      }
+    }
+  );
+  try {
+    await import("../site/examples/index.ts");
+    listeners.click();
+    listeners.input();
+    finishCopy();
+    await pending;
+    await Promise.resolve();
+    expect(output.textContent).toBe("");
+    expect(copy.disabled).toBe(true);
+    expect(status.textContent).toBe("");
+    listeners.submit({ preventDefault() {} });
+    expect(output.textContent).toContain("scp-next download");
+    expect(copy.disabled).toBe(false);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
